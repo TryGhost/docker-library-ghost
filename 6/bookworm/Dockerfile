@@ -42,8 +42,8 @@ ENV NODE_ENV=production
 # Ghost-CLI is installed from source rather than "npm install -g ghost-cli" so that
 # pnpm can resolve the dependency tree from the lockfile committed alongside the tag
 # ("npm install -g" ignores lockfiles entirely, so the tree it produces varies by build date)
-ENV GHOST_CLI_VERSION=1.34.1
-ENV GHOST_CLI_SHA=3e98a8696fca1bb521f9cad633103f720d247d2a
+ENV GHOST_CLI_VERSION=1.35.0
+ENV GHOST_CLI_SHA=afc4ce08a018be8bbf8592c86af1cafc94a40cee
 ENV GHOST_CLI_INSTALL=/usr/local/lib/ghost-cli
 RUN set -eux; \
 	\
@@ -99,7 +99,7 @@ RUN set -eux; \
 ENV GHOST_INSTALL=/var/lib/ghost
 ENV GHOST_CONTENT=/var/lib/ghost/content
 
-ENV GHOST_VERSION=6.79.0
+ENV GHOST_VERSION=6.80.0
 
 RUN set -eux; \
 	mkdir -p "$GHOST_INSTALL"; \
