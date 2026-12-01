@@ -4,7 +4,7 @@
 # PLEASE DO NOT EDIT IT DIRECTLY.
 #
 
-FROM node:22-bookworm-slim
+FROM node:22-trixie-slim
 
 # grab gosu for easy step-down from root (ahead of the Ghost install so it stays cached)
 # https://github.com/tianon/gosu/releases
@@ -29,7 +29,7 @@ RUN set -eux; \
 	apt-mark auto '.*' > /dev/null; \
 	[ -z "$savedAptMark" ] || apt-mark manual $savedAptMark > /dev/null; \
 	apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false; \
-	rm -rf /var/lib/apt/lists/*; \
+	apt-get dist-clean; \
 	\
 	chmod +x /usr/local/bin/gosu; \
 	gosu --version; \
@@ -111,7 +111,7 @@ RUN set -eux; \
 # above with it; Node has a bundled store, but anything shelling out needs the system one
 	apt-mark manual ca-certificates > /dev/null; \
 	apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false; \
-	rm -rf /var/lib/apt/lists/*; \
+	apt-get dist-clean; \
 	\
 # test that the optional dependencies are installed and loadable
 	node --version; \

@@ -39,12 +39,12 @@
       "version": "22"
     },
     "variants": {
-      "bookworm": {
+      "trixie": {
         "arches": [
           "amd64",
           "arm64v8"
         ],
-        "from": "node:22-bookworm-slim"
+        "from": "node:22-trixie-slim"
       },
       "alpine3.23": {
         "arches": [

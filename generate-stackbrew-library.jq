@@ -7,15 +7,19 @@ def isPseudoMajor: isRc or isNext;
 to_entries
 # latest version is the first one since it is already in version order
 | first(.[] | select(.value and (.key | isPseudoMajor | not))) as $latestMajor
-# latest suite of each variant in the latest version
-| first($latestMajor.value.variants | keys_unsorted[] | select(contains("alpine"))) as $latestAlpine
-| first($latestMajor.value.variants | keys_unsorted[] | select(contains("alpine") | not)) as $latestDebian
+| $latestMajor.value as $latestMajorValue
 | $latestMajor.key as $latestMajor
 
 # loop over major versions
 | .[]
 | .key as $majorVersion
 | .value
+
+# latest suite of each variant: pseudo-majors can be on a different suite than the latest major
+# ("-next" moves to a newer Debian first), so they pick from their own variants instead
+| (if $majorVersion | isPseudoMajor then . else $latestMajorValue end) as $suiteSource
+| first($suiteSource.variants | keys_unsorted[] | select(contains("alpine"))) as $latestAlpine
+| first($suiteSource.variants | keys_unsorted[] | select(contains("alpine") | not)) as $latestDebian
 
 # only the major versions asked for "./generate-stackbrew-library.sh X Y ..."
 | if $ARGS.positional | length > 0 then

@@ -127,10 +127,19 @@ for version in "${versions[@]}"; do
 		exit 1
 	fi
 
+	# Debian suite(s) to build, newest first; "-next" previews the Ghost 7.0 image and has already
+	# moved to trixie (matching the upstream Ghost Dockerfile), while the plain major stays on
+	# bookworm so the existing "ghost:6"/"ghost:latest" base does not change underneath users
+	if [ -n "$isNext" ]; then
+		debianSuites='[ "trixie" ]'
+	else
+		debianSuites='[ "bookworm" ]'
+	fi
+
 	# get a list of architectures supported by the sharp module's prebuilt libraries
 	# we cannot build it on other arches since the dep, libvips, is usually too old in Debian and Alpine
 	doc="$(fetch "https://raw.githubusercontent.com/TryGhost/Ghost/refs/tags/v$fullVersion/pnpm-lock.yaml" \
-		| jq --compact-output --raw-input --null-input '
+		| jq --compact-output --raw-input --null-input --argjson debianSuites "$debianSuites" '
 			reduce (
 				inputs
 				| capture("^ *'"'"'@img/sharp-(?<dist>linux[a-z]*)-(?<arch>[a-z0-9]+)@[0-9.]+'"'"':")
@@ -145,7 +154,7 @@ for version in "${versions[@]}"; do
 				| .key = {
 					# each of these should be a single distro version unless something *really* exceptional happens
 					# if there is more than one, they should be in descending order
-					linux: [ "bookworm" ],
+					linux: $debianSuites,
 					linuxmusl: [ "alpine3.23" ],
 				}[.key][]
 				| .value = {
