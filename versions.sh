@@ -87,11 +87,17 @@ pnpmFallbackVersion="$(
 
 # Node 25 stopped bundling corepack, so images on it install corepack from npm before "corepack
 # enable" (as Ghost's own Dockerfile.production does). Pinned here so it is refreshed by the update
-# workflow like every other version; only written for versions whose Node needs it (see below).
-corepackVersion="$(
-	fetch 'https://registry.npmjs.org/corepack' '."dist-tags".latest // empty' \
-		| jq --raw-output '."dist-tags".latest'
-)"
+# workflow like every other version. Looked up lazily, and at most once, so that updating a version
+# still on a Node that bundles corepack does not depend on this request.
+corepackVersion=
+needCorepackVersion() {
+	if [ -z "$corepackVersion" ]; then
+		corepackVersion="$(
+			fetch 'https://registry.npmjs.org/corepack' '."dist-tags".latest // empty' \
+				| jq --raw-output '."dist-tags".latest'
+		)"
+	fi
+}
 
 for version in "${versions[@]}"; do
 	rcVersion="${version%-rc}"
@@ -230,6 +236,10 @@ for version in "${versions[@]}"; do
 			--arg version "$cliVersion" \
 			--arg sha "$cliSha" \
 			'{ cli: { version: $version, sha: $sha } }')"
+	fi
+
+	if [ "$nodeVersion" -ge 25 ]; then
+		needCorepackVersion
 	fi
 
 	export fullVersion nodeVersion pnpmFallbackVersion corepackVersion isNext
