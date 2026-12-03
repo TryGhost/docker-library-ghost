@@ -41,18 +41,18 @@ RUN set -eux; \
 ENV GHOST_INSTALL=/home/ghost
 ENV GHOST_CONTENT=/home/ghost/content
 
-ENV GHOST_VERSION=6.80.0
+ENV GHOST_VERSION=6.81.0
 
 # resolved by "versions.sh" so a build cannot pick up different source than the one reviewed
-ENV GHOST_SOURCE=https://github.com/TryGhost/Ghost/archive/refs/tags/v6.80.0.tar.gz
-ENV GHOST_SOURCE_SHA256=1625a85587aba5127f2c8e3cb0b2a2657e1f4db815f25cbf59e0a9e94dc5564e
+ENV GHOST_SOURCE=https://github.com/TryGhost/Ghost/archive/refs/tags/v6.81.0.tar.gz
+ENV GHOST_SOURCE_SHA256=ad91bd9230397dae4d9f93501fbb88c2a8bd48165ef46fcaf8588179300da9e1
 
 # the source archive has no submodules, so the bundled theme is fetched separately, at the commit
 # the Ghost tag points its submodule at. Casper is deliberately left out: it is dropped in Ghost 7.0,
 # and Ghost's default theme is Source
-ENV GHOST_THEME_SOURCE_VERSION=1.7.6
-ENV GHOST_THEME_SOURCE=https://github.com/TryGhost/Source/archive/refs/tags/v1.7.6.tar.gz
-ENV GHOST_THEME_SOURCE_SHA256=32a0d0fc929b168c187781626bd69a0ef61df97960096e2c454042a7ccdd2ffc
+ENV GHOST_THEME_SOURCE_VERSION=1.7.7
+ENV GHOST_THEME_SOURCE=https://github.com/TryGhost/Source/archive/refs/tags/v1.7.7.tar.gz
+ENV GHOST_THEME_SOURCE_SHA256=cac7a6b0406a73bf62333d53a4955eed88f7ec9713abffd62a974435bd815056
 
 # Ghost is built from source in this one layer, and everything that only the build needs (the
 # workspace with its dev dependencies, pnpm and its store, corepack, caches) is removed before the
