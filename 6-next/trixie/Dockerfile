@@ -85,8 +85,11 @@ RUN set -eux; \
 	export PATH="$buildTmp/corepack/bin:$PATH"; \
 	corepack enable --install-directory "$buildTmp/corepack/bin"; \
 	\
-	src="$buildTmp/src"; \
-	mkdir "$src"; \
+# a fixed path rather than one under the scratch dir: pnpm names the workspace packages it copies
+# into node_modules after their source path, and "pnpm deploy" writes that path into package.json,
+# so a random one would make every build's tree differ
+	src=/usr/src/ghost; \
+	mkdir -p "$src"; \
 	cd "$src"; \
 	wget -O ghost.tar.gz "$GHOST_SOURCE"; \
 	echo "$GHOST_SOURCE_SHA256  ghost.tar.gz" | sha256sum -c -; \
@@ -127,7 +130,7 @@ RUN set -eux; \
 	pnpm --filter ghost --config.inject-workspace-packages=true deploy --prod "$GHOST_INSTALL"; \
 	\
 	cd /; \
-	rm -rf "$buildTmp"; \
+	rm -rf "$src" "$buildTmp"; \
 	\
 	cd "$GHOST_INSTALL"; \
 # Ghost's own pruner, as used by its production image: drops dependency TypeScript, sourcemaps,
