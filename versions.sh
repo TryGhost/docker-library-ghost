@@ -177,7 +177,7 @@ for version in "${versions[@]}"; do
 					# each of these should be a single distro version unless something *really* exceptional happens
 					# if there is more than one, they should be in descending order
 					linux: $debianSuites,
-					linuxmusl: [ "alpine3.23" ],
+					linuxmusl: [ "alpine3.24" ],
 				}[.key][]
 				| .value = {
 					arches: (
@@ -260,7 +260,7 @@ for version in "${versions[@]}"; do
 						if env.isNext != "" then .value.arches -= [ "arm32v7" ] else . end
 
 						# add image FROM for Dockerfile template and parent arch lookup in generate-stackbrew-library.sh
-						# e.g. "node:22-alpine3.23" or "node:22-trixie-slim"
+						# e.g. "node:22-alpine3.24" or "node:22-trixie-slim"
 						| .value.from = "node:\($nodeVersion)-\(.key)\(
 							if .key | startswith("alpine") then "" else "-slim" end
 						)"

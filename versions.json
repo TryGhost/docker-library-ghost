@@ -20,12 +20,12 @@
         ],
         "from": "node:22-bookworm-slim"
       },
-      "alpine3.23": {
+      "alpine3.24": {
         "arches": [
           "amd64",
           "arm64v8"
         ],
-        "from": "node:22-alpine3.23"
+        "from": "node:22-alpine3.24"
       }
     }
   },
@@ -49,12 +49,12 @@
         ],
         "from": "node:26-trixie-slim"
       },
-      "alpine3.23": {
+      "alpine3.24": {
         "arches": [
           "amd64",
           "arm64v8"
         ],
-        "from": "node:26-alpine3.23"
+        "from": "node:26-alpine3.24"
       }
     }
   }
