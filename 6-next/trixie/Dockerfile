@@ -4,7 +4,7 @@
 # PLEASE DO NOT EDIT IT DIRECTLY.
 #
 
-FROM node:22-trixie-slim
+FROM node:26-trixie-slim
 
 # grab gosu for easy step-down from root (ahead of the Ghost install so it stays cached)
 # https://github.com/tianon/gosu/releases
@@ -60,6 +60,8 @@ RUN set -eux; \
 	apt-get update; \
 	apt-get install -y --no-install-recommends ca-certificates wget; \
 	\
+# this Node no longer bundles corepack
+	npm install -g corepack@0.36.0; \
 # Ghost pins its pnpm by hash in "packageManager", so corepack fetches exactly that one
 	corepack enable; \
 	\
@@ -88,7 +90,7 @@ RUN set -eux; \
 	\
 # Ghost's own pruner, as used by its production image: drops dependency TypeScript, sourcemaps,
 # READMEs and vendored C/C++ (keeping licences and prebuilt .node). The tarball already has the
-# "archive" profile applied, so this is mostly node_modules. Node 22 strips the .mts types itself.
+# "archive" profile applied, so this is mostly node_modules. Node strips the .mts types itself.
 	gosu ghost node scripts/prune.mts "$GHOST_INSTALL" --profile=image; \
 	\
 # make a config.json symlink for NODE_ENV=development (config.production.json is copied in below)
@@ -98,10 +100,6 @@ RUN set -eux; \
 	gosu ghost mv "$GHOST_INSTALL/content" "$GHOST_INSTALL/content.orig"; \
 	gosu ghost mkdir -p "$GHOST_INSTALL/content"; \
 	\
-# "corepack enable" above repointed the yarn symlinks at corepack, orphaning the standalone copy.
-# This does not shrink the image -- those bytes live in a base layer and only get whited out -- but
-# it keeps a dead tree out of the runtime filesystem
-	rm -rf /opt/yarn-*; \
 	rm -rf /tmp/xdg-cache /tmp/xdg-data; \
 	npm cache clean --force; \
 	\

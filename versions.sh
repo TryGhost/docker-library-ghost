@@ -85,6 +85,14 @@ pnpmFallbackVersion="$(
 		| jq --raw-output '."dist-tags"."latest-11"'
 )"
 
+# Node 25 stopped bundling corepack, so images on it install corepack from npm before "corepack
+# enable" (as Ghost's own Dockerfile.production does). Pinned here so it is refreshed by the update
+# workflow like every other version; only written for versions whose Node needs it (see below).
+corepackVersion="$(
+	fetch 'https://registry.npmjs.org/corepack' '."dist-tags".latest // empty' \
+		| jq --raw-output '."dist-tags".latest'
+)"
+
 for version in "${versions[@]}"; do
 	rcVersion="${version%-rc}"
 	rcGrepV='-v'
@@ -109,7 +117,15 @@ for version in "${versions[@]}"; do
 	# https://docs.ghost.org/faq/node-versions
 	# https://github.com/nodejs/Release (looking for "LTS")
 	case "$rcVersion" in
-		6) nodeVersion='22' ;;
+		6)
+			# "-next" previews the Ghost 7.0 image, so it tracks the Node version Ghost's own
+			# Dockerfile.production builds on rather than the oldest one Ghost 6 supports
+			if [ -n "$isNext" ]; then
+				nodeVersion='26'
+			else
+				nodeVersion='22'
+			fi
+			;;
 		*)
 			echo >&2 "error: unknown node version for '$version'"
 			exit 1
@@ -216,13 +232,14 @@ for version in "${versions[@]}"; do
 			'{ cli: { version: $version, sha: $sha } }')"
 	fi
 
-	export fullVersion nodeVersion pnpmFallbackVersion isNext
+	export fullVersion nodeVersion pnpmFallbackVersion corepackVersion isNext
 	json="$(jq <<<"$json" --compact-output --argjson doc "$doc" --argjson source "$sourceJson" '
 		env.nodeVersion as $nodeVersion
 		| .[env.version] = (
 			{ version: env.fullVersion }
 			+ $source
 			+ { node: { version: $nodeVersion } }
+			+ (if ($nodeVersion | tonumber) >= 25 then { corepack: { version: env.corepackVersion } } else {} end)
 			+ (if env.isNext == "" then { pnpm: { fallbackVersion: env.pnpmFallbackVersion } } else {} end)
 			+ {
 				variants: (
