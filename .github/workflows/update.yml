@@ -141,8 +141,8 @@ jobs:
       # the Ghost-CLI images run "ghost install <version>" against npm at build
       # time; pushing the commit (which kicks off this repo's CI) or opening the
       # upstream PR before then just fails CI.
-      # the "-next" images install from the GitHub release tarball instead, which
-      # versions.sh already waits for, so only versions with a .cli pin are checked
+      # the "-next" images build from the tag's GitHub source archive instead, which
+      # versions.sh already downloads and hashes, so only versions with a .cli pin are checked
       - name: Wait for Ghost on npm
         if: steps.inputs.outputs.dry_run != 'true' && (steps.changes.outputs.changed == 'true' || steps.inputs.outputs.make_image_pr == 'true')
         timeout-minutes: 35

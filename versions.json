@@ -31,9 +31,17 @@
   },
   "6-next": {
     "version": "6.80.0",
-    "tarball": {
-      "url": "https://github.com/TryGhost/Ghost/releases/download/v6.80.0/ghost-6.80.0.tgz",
-      "sha256": "3c234fbb9eeefef8fa39fcb07b8d58f268dfb290f4349363aff70e7ee618a17a"
+    "source": {
+      "url": "https://github.com/TryGhost/Ghost/archive/refs/tags/v6.80.0.tar.gz",
+      "sha256": "1625a85587aba5127f2c8e3cb0b2a2657e1f4db815f25cbf59e0a9e94dc5564e"
+    },
+    "themes": {
+      "source": {
+        "version": "1.7.6",
+        "path": "ghost/content/themes/source",
+        "url": "https://github.com/TryGhost/Source/archive/refs/tags/v1.7.6.tar.gz",
+        "sha256": "32a0d0fc929b168c187781626bd69a0ef61df97960096e2c454042a7ccdd2ffc"
+      }
     },
     "node": {
       "version": "26"
