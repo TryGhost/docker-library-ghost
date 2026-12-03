@@ -34,6 +34,24 @@ fetch() {
 	return 1
 }
 
+# sha256 of what a URL serves, with the same retries as fetch; archives are pinned by the hash of
+# the bytes downloaded here, which the Dockerfile then checks
+fetchSha256() {
+	local url="$1" attempt sum
+	for (( attempt = 1; attempt <= retryAttempts; attempt++ )); do
+		# pipefail turns a failed or truncated download into a failure here, not a hash of nothing
+		if sum="$(curl -fsSL --connect-timeout 10 --max-time 600 "$url" | sha256sum)"; then
+			printf '%s\n' "${sum%% *}"
+			return 0
+		fi
+		echo >&2 "warning: $url: request failed (attempt $attempt/$retryAttempts)"
+		if [ "$attempt" -lt "$retryAttempts" ]; then
+			sleep "${attempt}0"
+		fi
+	done
+	return 1
+}
+
 versions=( "$@" )
 if [ ${#versions[@]} -eq 0 ]; then
 	versions=( */ )
@@ -194,43 +212,75 @@ for version in "${versions[@]}"; do
 		'
 	)"
 
-	# the "-next" image installs Ghost from the release tarball attached to the GitHub tag instead of
-	# via Ghost-CLI, so pin the exact artifact and its hash rather than re-resolving at build time.
-	# These assets start at 6.60.0; anything older has no tarball to install from.
+	# the "-next" image builds Ghost from the source archive of the GitHub tag instead of installing
+	# it via Ghost-CLI, so pin the exact archives and their hashes rather than re-resolving at build
+	# time
 	if [ -n "$isNext" ]; then
-		tarballName="ghost-$fullVersion.tgz"
-		# read by the readiness filter below; passing it through the environment keeps the asset
-		# name out of the jq program text
-		export tarballName
-		if ! releaseJson="$(fetch \
-			"https://api.github.com/repos/TryGhost/Ghost/releases/tags/v$fullVersion" \
-			'.assets[]? | select(.name == env.tarballName) | .browser_download_url // empty' \
-		)"; then
-			echo >&2 "error: the GitHub release for 'v$fullVersion' has no '$tarballName' asset (these start at 6.60.0)"
+		ghostSourceUrl="https://github.com/TryGhost/Ghost/archive/refs/tags/v$fullVersion.tar.gz"
+		ghostSourceSha256="$(fetchSha256 "$ghostSourceUrl")"
+
+		# a source archive has no submodules, so the bundled theme is resolved separately: find
+		# where Ghost keeps the Source submodule at this tag, and the commit it points at. Casper is
+		# not carried over: it is dropped in Ghost 7.0, and Source is Ghost's default theme
+		themePath="$(
+			fetch "https://raw.githubusercontent.com/TryGhost/Ghost/refs/tags/v$fullVersion/.gitmodules" \
+				| awk -F ' *= *' '
+					function flush() { if (url ~ /\/Source(\.git)?$/) print path; path = url = "" }
+					/^\[/ { flush(); next }
+					{ sub(/^[ \t]+/, "", $1) }
+					$1 == "path" { path = $2 }
+					$1 == "url" { url = $2 }
+					END { flush() }
+				'
+		)"
+		if [ -z "$themePath" ] || [ "$(wc -l <<<"$themePath")" -ne 1 ]; then
+			echo >&2 "error: cannot find exactly one Source theme submodule in Ghost 'v$fullVersion' .gitmodules"
 			exit 1
 		fi
-		# guaranteed non-empty: fetch only returns once the filter above matches
-		tarballUrl="$(jq <<<"$releaseJson" --raw-output --arg name "$tarballName" '
-			.assets[]? | select(.name == $name) | .browser_download_url // empty
-		')"
-		tarballDigest="$(jq <<<"$releaseJson" --raw-output --arg name "$tarballName" '
-			.assets[]? | select(.name == $name) | .digest // empty
-		')"
+		themeSha="$(
+			fetch "https://api.github.com/repos/TryGhost/Ghost/contents/$themePath?ref=v$fullVersion" \
+				'select(.type == "submodule") | .sha // empty' \
+				| jq --raw-output '.sha'
+		)"
 
-		# GitHub reports the asset digest as "sha256:<hex>"; refuse anything else rather than
-		# writing a hash the Dockerfile would then check with the wrong algorithm
-		case "$tarballDigest" in
-			sha256:?*) tarballSha256="${tarballDigest#sha256:}" ;;
-			*)
-				echo >&2 "error: unexpected digest '$tarballDigest' for '$tarballName'; update versions.sh"
-				exit 1
-				;;
-		esac
+		# prefer the release tag at that commit (peeled, since these are annotated tags), so the
+		# archive is a tagged release of the theme; fall back to the bare commit otherwise
+		themeTag="$(
+			git ls-remote --tags https://github.com/TryGhost/Source.git \
+				| awk -v sha="$themeSha" '
+					$1 == sha { tag = $2; sub(/^refs\/tags\//, "", tag); sub(/\^\{\}$/, "", tag); print tag }
+				' \
+				| grep -E '^v?[0-9]+[.][0-9]+[.][0-9]+$' \
+				| sort -uV \
+				| tail -n1 \
+				|| :
+		)"
+		if [ -n "$themeTag" ]; then
+			themeRef="refs/tags/$themeTag"
+		else
+			echo >&2 "warning: Source theme commit '$themeSha' (from Ghost 'v$fullVersion') has no release tag; pinning the commit"
+			themeRef="$themeSha"
+		fi
+		themeVersion="$(
+			fetch "https://raw.githubusercontent.com/TryGhost/Source/$themeSha/package.json" '.version // empty' \
+				| jq --raw-output '.version'
+		)"
+		themeUrl="https://github.com/TryGhost/Source/archive/$themeRef.tar.gz"
+		themeSha256="$(fetchSha256 "$themeUrl")"
 
 		sourceJson="$(jq --null-input --compact-output \
-			--arg url "$tarballUrl" \
-			--arg sha256 "$tarballSha256" \
-			'{ tarball: { url: $url, sha256: $sha256 } }')"
+			--arg url "$ghostSourceUrl" \
+			--arg sha256 "$ghostSourceSha256" \
+			--arg themeVersion "$themeVersion" \
+			--arg themePath "$themePath" \
+			--arg themeUrl "$themeUrl" \
+			--arg themeSha256 "$themeSha256" \
+			'{
+				source: { url: $url, sha256: $sha256 },
+				themes: {
+					source: { version: $themeVersion, path: $themePath, url: $themeUrl, sha256: $themeSha256 }
+				}
+			}')"
 	else
 		sourceJson="$(jq --null-input --compact-output \
 			--arg version "$cliVersion" \
