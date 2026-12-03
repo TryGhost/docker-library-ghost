@@ -85,6 +85,20 @@ pnpmFallbackVersion="$(
 		| jq --raw-output '."dist-tags"."latest-11"'
 )"
 
+# Node 25 stopped bundling corepack, so images on it install corepack from npm before "corepack
+# enable" (as Ghost's own Dockerfile.production does). Pinned here so it is refreshed by the update
+# workflow like every other version. Looked up lazily, and at most once, so that updating a version
+# still on a Node that bundles corepack does not depend on this request.
+corepackVersion=
+needCorepackVersion() {
+	if [ -z "$corepackVersion" ]; then
+		corepackVersion="$(
+			fetch 'https://registry.npmjs.org/corepack' '."dist-tags".latest // empty' \
+				| jq --raw-output '."dist-tags".latest'
+		)"
+	fi
+}
+
 for version in "${versions[@]}"; do
 	rcVersion="${version%-rc}"
 	rcGrepV='-v'
@@ -109,7 +123,15 @@ for version in "${versions[@]}"; do
 	# https://docs.ghost.org/faq/node-versions
 	# https://github.com/nodejs/Release (looking for "LTS")
 	case "$rcVersion" in
-		6) nodeVersion='22' ;;
+		6)
+			# "-next" previews the Ghost 7.0 image, so it tracks the Node version Ghost's own
+			# Dockerfile.production builds on rather than the oldest one Ghost 6 supports
+			if [ -n "$isNext" ]; then
+				nodeVersion='26'
+			else
+				nodeVersion='22'
+			fi
+			;;
 		*)
 			echo >&2 "error: unknown node version for '$version'"
 			exit 1
@@ -127,10 +149,19 @@ for version in "${versions[@]}"; do
 		exit 1
 	fi
 
+	# Debian suite(s) to build, newest first; "-next" previews the Ghost 7.0 image and has already
+	# moved to trixie (matching the upstream Ghost Dockerfile), while the plain major stays on
+	# bookworm so the existing "ghost:6"/"ghost:latest" base does not change underneath users
+	if [ -n "$isNext" ]; then
+		debianSuites='[ "trixie" ]'
+	else
+		debianSuites='[ "bookworm" ]'
+	fi
+
 	# get a list of architectures supported by the sharp module's prebuilt libraries
 	# we cannot build it on other arches since the dep, libvips, is usually too old in Debian and Alpine
 	doc="$(fetch "https://raw.githubusercontent.com/TryGhost/Ghost/refs/tags/v$fullVersion/pnpm-lock.yaml" \
-		| jq --compact-output --raw-input --null-input '
+		| jq --compact-output --raw-input --null-input --argjson debianSuites "$debianSuites" '
 			reduce (
 				inputs
 				| capture("^ *'"'"'@img/sharp-(?<dist>linux[a-z]*)-(?<arch>[a-z0-9]+)@[0-9.]+'"'"':")
@@ -145,7 +176,7 @@ for version in "${versions[@]}"; do
 				| .key = {
 					# each of these should be a single distro version unless something *really* exceptional happens
 					# if there is more than one, they should be in descending order
-					linux: [ "bookworm" ],
+					linux: $debianSuites,
 					linuxmusl: [ "alpine3.23" ],
 				}[.key][]
 				| .value = {
@@ -207,13 +238,18 @@ for version in "${versions[@]}"; do
 			'{ cli: { version: $version, sha: $sha } }')"
 	fi
 
-	export fullVersion nodeVersion pnpmFallbackVersion isNext
+	if [ "$nodeVersion" -ge 25 ]; then
+		needCorepackVersion
+	fi
+
+	export fullVersion nodeVersion pnpmFallbackVersion corepackVersion isNext
 	json="$(jq <<<"$json" --compact-output --argjson doc "$doc" --argjson source "$sourceJson" '
 		env.nodeVersion as $nodeVersion
 		| .[env.version] = (
 			{ version: env.fullVersion }
 			+ $source
 			+ { node: { version: $nodeVersion } }
+			+ (if ($nodeVersion | tonumber) >= 25 then { corepack: { version: env.corepackVersion } } else {} end)
 			+ (if env.isNext == "" then { pnpm: { fallbackVersion: env.pnpmFallbackVersion } } else {} end)
 			+ {
 				variants: (

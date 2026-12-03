@@ -36,22 +36,25 @@
       "sha256": "3c234fbb9eeefef8fa39fcb07b8d58f268dfb290f4349363aff70e7ee618a17a"
     },
     "node": {
-      "version": "22"
+      "version": "26"
+    },
+    "corepack": {
+      "version": "0.36.0"
     },
     "variants": {
-      "bookworm": {
+      "trixie": {
         "arches": [
           "amd64",
           "arm64v8"
         ],
-        "from": "node:22-bookworm-slim"
+        "from": "node:26-trixie-slim"
       },
       "alpine3.23": {
         "arches": [
           "amd64",
           "arm64v8"
         ],
-        "from": "node:22-alpine3.23"
+        "from": "node:26-alpine3.23"
       }
     }
   }
