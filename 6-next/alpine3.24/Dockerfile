@@ -4,7 +4,7 @@
 # PLEASE DO NOT EDIT IT DIRECTLY.
 #
 
-FROM node:26-alpine3.23
+FROM node:26-alpine3.24
 
 # grab gosu for easy step-down from root (ahead of the Ghost install so it stays cached)
 # https://github.com/tianon/gosu/releases

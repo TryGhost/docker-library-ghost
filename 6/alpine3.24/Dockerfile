@@ -4,7 +4,7 @@
 # PLEASE DO NOT EDIT IT DIRECTLY.
 #
 
-FROM node:22-alpine3.23
+FROM node:22-alpine3.24
 
 RUN apk add --no-cache \
 # add "bash" for "[["
