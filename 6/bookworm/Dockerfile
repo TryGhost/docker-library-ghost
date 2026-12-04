@@ -99,7 +99,7 @@ RUN set -eux; \
 ENV GHOST_INSTALL=/var/lib/ghost
 ENV GHOST_CONTENT=/var/lib/ghost/content
 
-ENV GHOST_VERSION=6.81.0
+ENV GHOST_VERSION=6.81.1
 
 RUN set -eux; \
 	mkdir -p "$GHOST_INSTALL"; \
