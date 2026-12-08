@@ -50,11 +50,11 @@ RUN set -eux; \
 ENV GHOST_INSTALL=/home/ghost
 ENV GHOST_CONTENT=/home/ghost/content
 
-ENV GHOST_VERSION=6.81.2
+ENV GHOST_VERSION=6.82.0
 
 # resolved by "versions.sh" so a build cannot pick up different source than the one reviewed
-ENV GHOST_SOURCE=https://github.com/TryGhost/Ghost/archive/refs/tags/v6.81.2.tar.gz
-ENV GHOST_SOURCE_SHA256=7761de33a267c14d22f41eaa0606269d66bd755d4540cf844d583ded4fdadd4a
+ENV GHOST_SOURCE=https://github.com/TryGhost/Ghost/archive/refs/tags/v6.82.0.tar.gz
+ENV GHOST_SOURCE_SHA256=d48fe2608cfcb4d31c4e883e6cae460d586e8d718c559bee067c2657f245b70c
 
 # the source archive has no submodules, so the bundled theme is fetched separately, at the commit
 # the Ghost tag points its submodule at. Casper is deliberately left out: it is dropped in Ghost 7.0,
@@ -81,7 +81,7 @@ RUN set -eux; \
 # corepack goes into the scratch dir too, with its shims, so nothing outside it is touched.
 # Ghost pins its pnpm by hash in "packageManager", so corepack fetches exactly that one
 # (this Node no longer bundles corepack)
-	npm install --global --prefix "$buildTmp/corepack" corepack@0.36.0; \
+	npm install --global --prefix "$buildTmp/corepack" corepack@0.37.0; \
 	export PATH="$buildTmp/corepack/bin:$PATH"; \
 	corepack enable --install-directory "$buildTmp/corepack/bin"; \
 	\
