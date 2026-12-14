@@ -1,6 +1,6 @@
 {
   "6": {
-    "version": "6.83.0",
+    "version": "6.84.0",
     "cli": {
       "version": "1.35.1",
       "sha": "018b09f41429cdc37ba1abbe2f70081ed6053c99"
@@ -9,7 +9,7 @@
       "version": "22"
     },
     "pnpm": {
-      "fallbackVersion": "11.29.0"
+      "fallbackVersion": "11.29.1"
     },
     "variants": {
       "bookworm": {
@@ -30,10 +30,10 @@
     }
   },
   "6-next": {
-    "version": "6.83.0",
+    "version": "6.84.0",
     "source": {
-      "url": "https://github.com/TryGhost/Ghost/archive/refs/tags/v6.83.0.tar.gz",
-      "sha256": "d78480d9e7001d768515e18bf78633001984bd7fe8875c906c54792efd418738"
+      "url": "https://github.com/TryGhost/Ghost/archive/refs/tags/v6.84.0.tar.gz",
+      "sha256": "0581897b0dfecf160660ef3b50157fd3313002ba4034646987e162a11a8f85a8"
     },
     "themes": {
       "source": {
