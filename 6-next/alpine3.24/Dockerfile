@@ -41,11 +41,11 @@ RUN set -eux; \
 ENV GHOST_INSTALL=/home/ghost
 ENV GHOST_CONTENT=/home/ghost/content
 
-ENV GHOST_VERSION=6.84.2
+ENV GHOST_VERSION=6.85.0
 
 # resolved by "versions.sh" so a build cannot pick up different source than the one reviewed
-ENV GHOST_SOURCE=https://github.com/TryGhost/Ghost/archive/refs/tags/v6.84.2.tar.gz
-ENV GHOST_SOURCE_SHA256=6f6e73c69c19364fc85065da14c468cd437b15905de56f5b09d497be893bebb9
+ENV GHOST_SOURCE=https://github.com/TryGhost/Ghost/archive/refs/tags/v6.85.0.tar.gz
+ENV GHOST_SOURCE_SHA256=766e28ffc061c713c84601bc2d476760c1f8e278967c7fdd74d1397b1d0a50b8
 
 # the source archive has no submodules, so the bundled theme is fetched separately, at the commit
 # the Ghost tag points its submodule at. Casper is deliberately left out: it is dropped in Ghost 7.0,

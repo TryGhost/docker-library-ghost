@@ -1,6 +1,6 @@
 {
   "6": {
-    "version": "6.84.2",
+    "version": "6.85.0",
     "cli": {
       "version": "1.35.1",
       "sha": "018b09f41429cdc37ba1abbe2f70081ed6053c99"
@@ -30,10 +30,10 @@
     }
   },
   "6-next": {
-    "version": "6.84.2",
+    "version": "6.85.0",
     "source": {
-      "url": "https://github.com/TryGhost/Ghost/archive/refs/tags/v6.84.2.tar.gz",
-      "sha256": "6f6e73c69c19364fc85065da14c468cd437b15905de56f5b09d497be893bebb9"
+      "url": "https://github.com/TryGhost/Ghost/archive/refs/tags/v6.85.0.tar.gz",
+      "sha256": "766e28ffc061c713c84601bc2d476760c1f8e278967c7fdd74d1397b1d0a50b8"
     },
     "themes": {
       "source": {
